@@ -56,7 +56,7 @@ const TOOL_CATALOG: AgentToolDefinition[] = [
   {
     name: "consultar_inventario",
     description:
-      "Lista los servidores registrados con su IP, ambiente, estado de salud, ciclo de vida, unidad organizacional, categoría, etiquetas y el detalle de sus servicios (nombre, estado, puerto, verificación). Opcionalmente filtra por ambiente, salud, categoría de entidad ('despacho' o 'secretarias') o etiqueta. Úsala para listar servidores individuales y auditar sus servicios; para un resumen agregado por categoría usa reporte_por_categoria.",
+      "Lista los servidores registrados con su IP, ambiente, estado de salud, ciclo de vida, unidad organizacional, categoría, etiquetas y el detalle de sus servicios (nombre, estado, puerto, verificación). Opcionalmente filtra por ambiente, salud, categoría de entidad ('despacho' o 'secretarias'), unidad organizacional o etiqueta. Úsala para listar servidores individuales y auditar sus servicios; para un resumen agregado por categoría usa reporte_por_categoria.",
     parameters: {
       type: "object",
       properties: {
@@ -75,6 +75,11 @@ const TOOL_CATALOG: AgentToolDefinition[] = [
           description:
             "Filtrar por categoría de entidad (nombre o slug), p. ej. 'despacho' (Despacho Municipal), 'secretarias' (Secretarías Municipales), 'subalcaldias', etc.",
         },
+        unidad: {
+          type: "string",
+          description:
+            "Filtrar por unidad organizacional dentro de la taxonomía (nombre completo o parte), p. ej. 'Dirección de Comunicación' o 'Auditoría Interna'.",
+        },
         etiqueta: {
           type: "string",
           description: "Filtrar por etiqueta de la unidad, p. ej. 'Alcaldía', 'Gabinete', 'Finanzas' o 'Salud'",
@@ -92,6 +97,10 @@ const TOOL_CATALOG: AgentToolDefinition[] = [
         categoria: {
           type: "string",
           description: "Filtrar por categoría de entidad (nombre o slug, opcional)",
+        },
+        unidad: {
+          type: "string",
+          description: "Filtrar por unidad organizacional (nombre completo o parte, opcional)",
         },
         etiqueta: {
           type: "string",
@@ -264,6 +273,10 @@ export class AgentToolsService {
       typeof args.etiqueta === "string" && args.etiqueta.trim()
         ? normalizedSecretariaKey(args.etiqueta)
         : undefined;
+    const unitFilter =
+      typeof args.unidad === "string" && args.unidad.trim()
+        ? normalizedSecretariaKey(args.unidad)
+        : undefined;
 
     const [servers, units] = await Promise.all([
       prisma.server.findMany({
@@ -350,6 +363,13 @@ export class AgentToolsService {
       if (categoryFilter && !matchesCategoryFilter(server.categoria, server._categoria_key, categoryFilter)) {
         return false;
       }
+      if (unitFilter) {
+        const unitKey = server.unidad ? normalizedSecretariaKey(server.unidad) : "";
+        const matchesUnit =
+          unitKey.length > 0 &&
+          (unitKey === unitFilter || unitKey.includes(unitFilter) || unitFilter.includes(unitKey));
+        if (!matchesUnit) return false;
+      }
       if (tagFilter) {
         const tags = server.etiquetas.map((tag) => normalizedSecretariaKey(tag));
         if (!tags.includes(tagFilter)) return false;
@@ -358,7 +378,7 @@ export class AgentToolsService {
     });
 
     if (!filtered.length) {
-      if (categoryFilter || tagFilter) {
+      if (categoryFilter || unitFilter || tagFilter) {
         const [categories, tagVocabulary] = await Promise.all([
           OrgTaxonomyService.listCategories(),
           OrgTaxonomyService.listTagVocabulary(),
@@ -366,9 +386,9 @@ export class AgentToolsService {
         const availableCategories = categories.map((category) => `${category.name} (${category.slug})`);
         return {
           total: 0,
-          filtro: { categoria: args.categoria ?? null, etiqueta: args.etiqueta ?? null },
+          filtro: { categoria: args.categoria ?? null, unidad: args.unidad ?? null, etiqueta: args.etiqueta ?? null },
           mensaje:
-            "No hay servidores que coincidan con ese filtro. La categoría o etiqueta puede existir pero no tener servidores asignados; no afirmes que la categoría no existe. " +
+            "No hay servidores que coincidan con ese filtro. La categoría, unidad o etiqueta puede existir pero no tener servidores asignados; no afirmes que la categoría no existe. " +
             `Categorías disponibles: ${availableCategories.join(", ") || "ninguna"}.`,
           categorias_disponibles: availableCategories,
           etiquetas_disponibles: tagVocabulary,
@@ -392,6 +412,10 @@ export class AgentToolsService {
     const tagFilter =
       typeof args.etiqueta === "string" && args.etiqueta.trim()
         ? normalizedSecretariaKey(args.etiqueta)
+        : undefined;
+    const unitFilter =
+      typeof args.unidad === "string" && args.unidad.trim()
+        ? normalizedSecretariaKey(args.unidad)
         : undefined;
 
     const [groups, categories, tagVocabulary] = await Promise.all([
@@ -458,11 +482,16 @@ export class AgentToolsService {
       .map((bucket) => ({
         ...bucket,
         unidades: bucket.unidades.filter((unit) => {
+          if (unitFilter) {
+            const unitKey = normalizedSecretariaKey(unit.unidad);
+            const matchesUnit = unitKey.includes(unitFilter) || unitFilter.includes(unitKey);
+            if (!matchesUnit) return false;
+          }
           if (!tagFilter) return true;
           return unit.etiquetas.some((tag) => normalizedSecretariaKey(tag) === tagFilter);
         }),
       }))
-      .filter((bucket) => bucket.unidades.length > 0 || !categoryFilter);
+      .filter((bucket) => bucket.unidades.length > 0 || (!categoryFilter && !unitFilter && !tagFilter));
 
     if (!result.length) {
       const availableCategories = categories.map((category) => `${category.name} (${category.slug})`);
