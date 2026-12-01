@@ -1,0 +1,15 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Plataforma de Monitoreo" [level=1] [ref=e8]
+      - paragraph [ref=e9]: Gobierno Autónomo Municipal de El Alto
+    - generic [ref=e10]:
+      - generic [ref=e11]:
+        - generic [ref=e12]: Usuario
+        - textbox "Usuario" [ref=e13]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Contraseña
+        - textbox "Contraseña" [ref=e16]
+      - button "Iniciar sesión" [ref=e17] [cursor=pointer]
+    - paragraph [ref=e21]: Acceso restringido · Los intentos de acceso se registran en auditoría.
+  - alert [ref=e22]

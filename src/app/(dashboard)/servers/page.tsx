@@ -337,9 +337,9 @@ export default function ServersPage() {
       detail: selectedSecretaria
         ? "En esta secretaría"
         : (() => {
-            const conServidores = (secretariaGroups ?? []).filter((group) => group.total > 0).length;
-            return `En ${conServidores} secretaría${conServidores === 1 ? "" : "s"}`;
-          })(),
+          const conServidores = (secretariaGroups ?? []).filter((group) => group.total > 0).length;
+          return `En ${conServidores} secretaría${conServidores === 1 ? "" : "s"}`;
+        })(),
       icon: Server,
       iconBg: "bg-indigo-50",
       iconColor: "text-indigo-600",
@@ -734,9 +734,9 @@ export default function ServersPage() {
                         <td className="px-5 py-3.5 text-xs text-[var(--text-3)]">
                           {server.lastCheckedAt
                             ? new Date(server.lastCheckedAt).toLocaleTimeString("es-ES", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
                             : "Pendiente"}
                         </td>
                         <td className="px-5 py-3.5 text-right">
