@@ -38,6 +38,26 @@ nombre, IP, salud, servicios."
 - `tools/call consultar_inventario {"categoria":"despacho"}` vía MCP → 2 servidores con su
   lista de servicios y `categoria: "Despacho Municipal"`. Clave temporal revocada después.
 
+## Actualización 2026-11-30 — Despacho como taxonomía con varias unidades
+- `ORG_UNIT_SEEDS` ahora incluye las **21 unidades del Despacho Alcaldesa** (asesoramiento y
+  control, D.M. 195/2024) además de `DESPACHO MUNICIPAL`: Asesoría Legal, Auditoría Interna,
+  Transparencia, Sumariante, Gestión Social, Relaciones Públicas y Protocolo, Relaciones
+  Internacionales, Asuntos Jurisdiccionales, Normas Municipales, Bienes de Dominio Municipal,
+  Límites, Planificación (y sus unidades), Comunicación (Prensa, Imagen, Comunicación Digital).
+  Total: **22 unidades** bajo la categoría `despacho`.
+- Las tools `consultar_inventario` y `consultar_organizacion` aceptan el filtro **`unidad`**
+  (nombre completo o parte), además de `categoria` y `etiqueta`. Ejemplo:
+  `consultar_inventario(categoria="despacho", unidad="comunicación")`.
+- Migración de paridad `20261130000000_org_despacho_units` (idempotente, `ON CONFLICT name`).
+- La migración de paridad antigua `20261128000000_org_despacho_seed` se mantiene.
+- Verificado en producción (deploy `9dfztl2mav3mvyrqredzxmuz`):
+  `GET /api/v1/org-units` → 32 unidades totales, **22 de Despacho**;
+  MCP `consultar_organizacion(categoria="despacho")` → 22 unidades;
+  MCP `consultar_organizacion(categoria="despacho", unidad="comunicacion")` → solo
+  Dirección de Comunicación y Unidad de Comunicación Digital.
+- Las unidades nuevas se crean por `ensureSeed()` aditivo al primer request; no requieren
+  aplicar migraciones en producción (el contenedor usa `db push`).
+
 ## Notas de operación
 - El dominio del panel (`panel.elalto.gob.bo`) devuelve **503**, pero la API de Coolify
   responde en **`http://172.16.100.22:8000`** (usar esa base para deploy/consultas).
