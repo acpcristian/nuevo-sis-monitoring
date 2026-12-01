@@ -58,10 +58,22 @@ nombre, IP, salud, servicios."
 - Las unidades nuevas se crean por `ensureSeed()` aditivo al primer request; no requieren
   aplicar migraciones en producción (el contenedor usa `db push`).
 
+## Corrección 2026-12-01 — se revirtió la sub-estructura
+- A pedido del dueño, **se eliminaron las 21 sub-unidades de Despacho**: el tablero de
+  Secretarías debe mostrar solo **DESPACHO MUNICIPAL** y las **Secretarías Municipales**.
+- `ORG_UNIT_SEEDS` volvió a tener solo `DESPACHO MUNICIPAL` en la categoría `despacho`;
+  se borró la migración `20261130000000_org_despacho_units` y se eliminaron las filas en dev
+  y producción (32 → 11 unidades; Despacho quedó con 1).
+- El filtro `unidad` de las tools se mantiene (sirve para secretarías), pero el prompt ya no
+  menciona sub-unidades de Despacho.
+- Verificado en producción tras el deploy: una segunda consulta no vuelve a crear las
+  unidades, porque `ensureSeed()` ya no las conoce.
+
 ## Notas de operación
 - El dominio del panel (`panel.elalto.gob.bo`) devuelve **503**, pero la API de Coolify
   responde en **`http://172.16.100.22:8000`** (usar esa base para deploy/consultas).
-- La app se sirve por **HTTP** (`http://nexocontrol.elalto.gob.bo`); por HTTPS devuelve 503
-  porque el FQDN está configurado sin TLS.
+- La app responde por **HTTPS** (`https://nexocontrol.elalto.gob.bo`). `http://` ahora
+  devuelve **307** hacia HTTPS; desde local se puede usar `curl -k https://172.16.100.22`
+  con `Host: nexocontrol.elalto.gob.bo`.
 - El healthcheck del contenedor usa `curl`, que no existe en la imagen (`curl: not found`)
   y aun así reporta exit 0 → contenedores "healthy" falsos. Pendiente de corregir.
