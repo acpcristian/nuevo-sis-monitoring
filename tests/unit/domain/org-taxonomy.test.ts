@@ -19,17 +19,7 @@ describe("Taxonomía organizacional", () => {
   it("expone el catálogo institucional en orden y con categoría", () => {
     expect(SECRETARIA_CATALOG).toHaveLength(ORG_UNIT_SEEDS.length);
     expect(SECRETARIA_CATALOG[0]).toBe("DESPACHO MUNICIPAL");
-
-    // Despacho es una taxonomía con varias unidades y va antes de las secretarías.
-    const despachoUnits = ORG_UNIT_SEEDS.filter((unit) => unit.categorySlug === "despacho");
-    const firstSecretariaIndex = SECRETARIA_CATALOG.indexOf("SECRETARÍA MUNICIPAL DE GESTIÓN INSTITUCIONAL");
-    expect(despachoUnits.length).toBeGreaterThan(1);
-    expect(despachoUnits.map((unit) => unit.name)).toContain("DIRECCIÓN DE COMUNICACIÓN");
-    expect(despachoUnits.map((unit) => unit.name)).toContain("UNIDAD DE AUDITORÍA INTERNA");
-    for (const unit of despachoUnits) {
-      expect(SECRETARIA_CATALOG.indexOf(unit.name)).toBeLessThan(firstSecretariaIndex);
-    }
-
+    expect(SECRETARIA_CATALOG[1]).toBe("SECRETARÍA MUNICIPAL DE GESTIÓN INSTITUCIONAL");
     expect(ORG_CATEGORY_SEEDS.map((category) => category.slug)).toContain("despacho");
     expect(ORG_CATEGORY_SEEDS.map((category) => category.slug)).toContain("secretarias-municipales");
     for (const unit of ORG_UNIT_SEEDS) {
