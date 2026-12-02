@@ -90,33 +90,73 @@ export default function SecretariaBoard({
   const [sortBy, setSortBy] = useState<SortBy>("category");
   const [direction, setDirection] = useState<SortDirection>("asc");
 
-  const filtered = useMemo(() => {
+  const groupsInCategory = useMemo(() => {
     const category = categoryFilter === "ALL" ? null : categoryFilter;
-    const unidad = unidadFilter === "ALL" ? null : unidadFilter;
-    const tag = tagFilter === "ALL" ? null : normalized(tagFilter);
-
-    return groups.filter((group) => {
-      if (category) {
-        const groupCategory = group.category?.id ?? "__none__";
-        if (groupCategory !== category) return false;
-      }
-      if (unidad && group.name !== unidad) return false;
-      if (tag && !group.tags.some((item) => normalized(item) === tag)) return false;
-      return true;
-    });
-  }, [groups, categoryFilter, unidadFilter, tagFilter]);
+    if (!category) return groups;
+    return groups.filter((group) => (group.category?.id ?? "__none__") === category);
+  }, [groups, categoryFilter]);
 
   const unidadOptions = useMemo(() => {
     const seen = new Set<string>();
     const options: string[] = [];
-    for (const group of groups) {
+    for (const group of groupsInCategory) {
       if (!seen.has(group.name)) {
         seen.add(group.name);
         options.push(group.name);
       }
     }
     return options.sort((a, b) => a.localeCompare(b, "es"));
-  }, [groups]);
+  }, [groupsInCategory]);
+
+  /**
+   * Cada tarjeta (Despacho / Secretaría) actúa como categoría padre de sus
+   * etiquetas (incluyendo sus Direcciones). Al filtrar por categoría o tarjeta,
+   * el selector de etiquetas muestra únicamente las hijas correspondientes,
+   * agrupadas bajo su tarjeta padre.
+   */
+  const tagOptionsByParent = useMemo(() => {
+    const unidad = unidadFilter === "ALL" ? null : unidadFilter;
+    const parentGroups = unidad
+      ? groupsInCategory.filter((group) => group.name === unidad)
+      : groupsInCategory;
+
+    return parentGroups
+      .filter((group) => group.tags.length > 0)
+      .map((group) => ({
+        id: group.id,
+        parentName: group.name,
+        tags: group.tags,
+      }));
+  }, [groupsInCategory, unidadFilter]);
+
+  const flatAvailableTagKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const parent of tagOptionsByParent) {
+      for (const tag of parent.tags) keys.add(normalized(tag));
+    }
+    for (const tag of tagVocabulary) {
+      if (categoryFilter === "ALL" && unidadFilter === "ALL") {
+        keys.add(normalized(tag));
+      }
+    }
+    return keys;
+  }, [tagOptionsByParent, tagVocabulary, categoryFilter, unidadFilter]);
+
+  const effectiveUnidadFilter =
+    unidadFilter === "ALL" || unidadOptions.includes(unidadFilter) ? unidadFilter : "ALL";
+  const effectiveTagFilter =
+    tagFilter === "ALL" || flatAvailableTagKeys.has(normalized(tagFilter)) ? tagFilter : "ALL";
+
+  const filtered = useMemo(() => {
+    const unidad = effectiveUnidadFilter === "ALL" ? null : effectiveUnidadFilter;
+    const tag = effectiveTagFilter === "ALL" ? null : normalized(effectiveTagFilter);
+
+    return groupsInCategory.filter((group) => {
+      if (unidad && group.name !== unidad) return false;
+      if (tag && !group.tags.some((item) => normalized(item) === tag)) return false;
+      return true;
+    });
+  }, [groupsInCategory, effectiveUnidadFilter, effectiveTagFilter]);
 
   const buckets = useMemo<CategoryBucket[]>(() => {
     const factor = direction === "asc" ? 1 : -1;
@@ -169,7 +209,8 @@ export default function SecretariaBoard({
   }, [filtered, categories, direction, sortBy]);
 
   const totalServers = filtered.reduce((sum, group) => sum + group.total, 0);
-  const hasClientFilters = categoryFilter !== "ALL" || tagFilter !== "ALL" || unidadFilter !== "ALL";
+  const hasClientFilters =
+    categoryFilter !== "ALL" || effectiveTagFilter !== "ALL" || effectiveUnidadFilter !== "ALL";
 
   return (
     <div className="space-y-5">
@@ -180,7 +221,11 @@ export default function SecretariaBoard({
           <span className="text-[var(--text-3)]">Categoría</span>
           <select
             value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value);
+              setUnidadFilter("ALL");
+              setTagFilter("ALL");
+            }}
             aria-label="Filtrar por categoría"
             className="cursor-pointer rounded-lg border border-[var(--border-2)] bg-white px-2.5 py-1.5 font-medium text-[var(--text-1)] focus:border-[var(--primary-500)] focus:outline-none"
           >
@@ -198,8 +243,11 @@ export default function SecretariaBoard({
           <Building2 className="h-4 w-4 text-[var(--text-4)]" aria-hidden="true" />
           <span className="text-[var(--text-3)]">Unidad</span>
           <select
-            value={unidadFilter}
-            onChange={(event) => setUnidadFilter(event.target.value)}
+            value={effectiveUnidadFilter}
+            onChange={(event) => {
+              setUnidadFilter(event.target.value);
+              setTagFilter("ALL");
+            }}
             aria-label="Filtrar por unidad"
             className="max-w-[14rem] cursor-pointer rounded-lg border border-[var(--border-2)] bg-white px-2.5 py-1.5 font-medium text-[var(--text-1)] focus:border-[var(--primary-500)] focus:outline-none"
           >
@@ -214,18 +262,22 @@ export default function SecretariaBoard({
 
         <label className="flex items-center gap-2 text-sm">
           <Tag className="h-4 w-4 text-[var(--text-4)]" aria-hidden="true" />
-          <span className="text-[var(--text-3)]">Etiqueta</span>
+          <span className="text-[var(--text-3)]">Etiqueta / Dirección</span>
           <select
-            value={tagFilter}
+            value={effectiveTagFilter}
             onChange={(event) => setTagFilter(event.target.value)}
-            aria-label="Filtrar por etiqueta"
-            className="max-w-[12rem] cursor-pointer rounded-lg border border-[var(--border-2)] bg-white px-2.5 py-1.5 font-medium text-[var(--text-1)] focus:border-[var(--primary-500)] focus:outline-none"
+            aria-label="Filtrar por etiqueta o dirección"
+            className="max-w-[16rem] cursor-pointer rounded-lg border border-[var(--border-2)] bg-white px-2.5 py-1.5 font-medium text-[var(--text-1)] focus:border-[var(--primary-500)] focus:outline-none"
           >
             <option value="ALL">Todas</option>
-            {tagVocabulary.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
+            {tagOptionsByParent.map((parent) => (
+              <optgroup key={parent.id} label={parent.parentName}>
+                {parent.tags.map((tag) => (
+                  <option key={`${parent.id}::${tag}`} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -341,8 +393,6 @@ export default function SecretariaBoard({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
               {bucket.groups.map((group) => {
                 const alerts = group.warn + group.down;
-                const visibleTags = group.tags.slice(0, 3);
-                const hiddenTags = group.tags.length - visibleTags.length;
                 return (
                   <button
                     key={group.id}
@@ -382,24 +432,31 @@ export default function SecretariaBoard({
                         {group.name}
                       </h4>
 
-                      <div className="mt-2 flex min-h-[1.5rem] flex-wrap items-center gap-1.5">
-                        {visibleTags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-1)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-2)]"
-                          >
-                            <Tag className="h-2.5 w-2.5 text-[var(--text-4)]" aria-hidden="true" />
-                            {tag}
-                          </span>
-                        ))}
-                        {hiddenTags > 0 && (
-                          <span
-                            className="rounded-md border border-[var(--border-1)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-3)]"
-                            title={group.tags.slice(3).join(", ")}
-                          >
-                            +{hiddenTags}
-                          </span>
-                        )}
+                      <div className="mt-2.5 flex min-h-[1.5rem] flex-wrap items-center gap-1.5">
+                        {group.tags.map((tag) => {
+                          const isDireccion = /^direc/i.test(tag.trim());
+                          return (
+                            <span
+                              key={tag}
+                              title={tag}
+                              className={
+                                isDireccion
+                                  ? "inline-flex max-w-full items-start gap-1 rounded-md border border-[var(--primary-200)] bg-[var(--primary-50)] px-2 py-0.5 text-left text-[11px] font-medium leading-snug text-[var(--primary-800,#3730a3)]"
+                                  : "inline-flex items-center gap-1 rounded-md border border-[var(--border-1)] bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-2)]"
+                              }
+                            >
+                              <Tag
+                                className={
+                                  isDireccion
+                                    ? "mt-0.5 h-2.5 w-2.5 shrink-0 text-[var(--primary-600)]"
+                                    : "h-2.5 w-2.5 shrink-0 text-[var(--text-4)]"
+                                }
+                                aria-hidden="true"
+                              />
+                              <span className="break-words">{tag}</span>
+                            </span>
+                          );
+                        })}
                         {!group.tags.length && (
                           <span className="text-[11px] italic text-[var(--text-4)]">Sin etiquetas</span>
                         )}

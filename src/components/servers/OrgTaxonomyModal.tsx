@@ -33,7 +33,7 @@ const DEFAULT_COLOR = "#6366f1";
 function parseTags(value: string): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const raw of value.split(/[,\n]/)) {
+  for (const raw of value.split(/[;\n]/)) {
     const tag = raw.trim().replace(/\s+/g, " ");
     if (!tag) continue;
     const key = tag.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
@@ -42,6 +42,16 @@ function parseTags(value: string): string[] {
     result.push(tag);
   }
   return result;
+}
+
+function addTagToList(list: string[], raw: string): string[] {
+  const tag = raw.trim().replace(/\s+/g, " ");
+  if (!tag) return list;
+  const key = tag.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  const exists = list.some(
+    (item) => item.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() === key
+  );
+  return exists ? list : [...list, tag];
 }
 
 async function apiRequest<T>(url: string, method: string, body?: unknown): Promise<T> {
@@ -555,11 +565,11 @@ export default function OrgTaxonomyModal({
                     </select>
                   </label>
                   <label className="text-xs font-medium text-[var(--text-2)] sm:col-span-2">
-                    Etiquetas (separadas por coma)
+                    Etiquetas / Direcciones (separadas por punto y coma `;` o salto de línea)
                     <input
                       value={unitForm.tags}
                       onChange={(event) => setUnitForm({ ...unitForm, tags: event.target.value })}
-                      placeholder="Atención ciudadana, Salud"
+                      placeholder="Dirección de Comunicación; Atención ciudadana"
                       list="org-tag-vocabulary"
                       className="mt-1 w-full rounded-lg border border-[var(--border-2)] bg-white px-3 py-2 text-sm text-[var(--text-1)] focus:border-[var(--primary-500)] focus:outline-none"
                     />
@@ -654,17 +664,24 @@ function UnitRow({
   onDelete: () => void;
 }) {
   const [categoryId, setCategoryId] = useState(unit.categoryId ?? "");
-  const [tags, setTags] = useState(unit.tags.join(", "));
+  const [tags, setTags] = useState<string[]>(unit.tags);
+  const [draftTag, setDraftTag] = useState("");
 
   useEffect(() => {
     setCategoryId(unit.categoryId ?? "");
-    setTags(unit.tags.join(", "));
+    setTags(unit.tags);
+    setDraftTag("");
   }, [unit.categoryId, unit.tags]);
 
-  const parsedTags = parseTags(tags);
+  const handleAddDraft = () => {
+    if (!draftTag.trim()) return;
+    setTags((current) => addTagToList(current, draftTag));
+    setDraftTag("");
+  };
+
   const dirty =
     (categoryId || null) !== unit.categoryId ||
-    parsedTags.join("|").toUpperCase() !== unit.tags.join("|").toUpperCase();
+    tags.join("|").toUpperCase() !== unit.tags.join("|").toUpperCase();
 
   return (
     <div className="rounded-xl border border-[var(--border-2)] bg-white p-3">
@@ -689,7 +706,29 @@ function UnitRow({
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,14rem)_1fr_auto] sm:items-center">
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {tags.map((tag) => (
+          <span
+            key={tag}
+            className="inline-flex items-center gap-1 rounded-md border border-[var(--border-2)] bg-[var(--surface-2)] px-2 py-0.5 text-xs text-[var(--text-1)]"
+          >
+            <span>{tag}</span>
+            <button
+              type="button"
+              onClick={() => setTags((current) => current.filter((item) => item !== tag))}
+              aria-label={`Quitar etiqueta ${tag}`}
+              className="rounded p-0.5 text-[var(--text-3)] hover:text-rose-600"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ))}
+        {tags.length === 0 && (
+          <span className="text-xs italic text-[var(--text-4)]">Sin etiquetas ni direcciones</span>
+        )}
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,13rem)_1fr_auto_auto] sm:items-center">
         <select
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
@@ -704,15 +743,30 @@ function UnitRow({
           ))}
         </select>
         <input
-          value={tags}
-          onChange={(event) => setTags(event.target.value)}
-          placeholder="Etiquetas separadas por coma"
-          aria-label={`Etiquetas de ${unit.name}`}
+          value={draftTag}
+          onChange={(event) => setDraftTag(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              handleAddDraft();
+            }
+          }}
+          placeholder="Agregar dirección o etiqueta…"
+          aria-label={`Agregar etiqueta a ${unit.name}`}
           className="rounded-lg border border-[var(--border-2)] bg-white px-2.5 py-1.5 text-sm text-[var(--text-1)] focus:border-[var(--primary-500)] focus:outline-none"
         />
         <button
           type="button"
-          onClick={() => onSave({ categoryId: categoryId || null, tags: parsedTags })}
+          onClick={handleAddDraft}
+          disabled={!draftTag.trim()}
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-[var(--border-2)] bg-white px-2.5 py-1.5 text-xs font-semibold text-[var(--text-2)] transition-colors hover:border-[var(--primary-200)] hover:text-[var(--primary-600)] disabled:opacity-50"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          Añadir
+        </button>
+        <button
+          type="button"
+          onClick={() => onSave({ categoryId: categoryId || null, tags })}
           disabled={!dirty || busy}
           className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--primary-600)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-contrast)] transition-colors hover:bg-[var(--primary-700)] disabled:opacity-50"
         >

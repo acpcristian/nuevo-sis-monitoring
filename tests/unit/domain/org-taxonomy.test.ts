@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  MAX_UNIT_TAGS,
+  MAX_UNIT_TAG_LENGTH,
   ORG_CATEGORY_SEEDS,
   ORG_UNIT_SEEDS,
   SECRETARIA_CATALOG,
@@ -24,6 +26,11 @@ describe("Taxonomía organizacional", () => {
     expect(ORG_CATEGORY_SEEDS.map((category) => category.slug)).toContain("secretarias-municipales");
     for (const unit of ORG_UNIT_SEEDS) {
       expect(unit.tags.length).toBeGreaterThan(0);
+      expect(unit.tags.length).toBeLessThanOrEqual(MAX_UNIT_TAGS);
+      expect(unit.tags.some((tag) => /^Dirección/i.test(tag))).toBe(true);
+      for (const tag of unit.tags) {
+        expect(tag.length).toBeLessThanOrEqual(MAX_UNIT_TAG_LENGTH);
+      }
       expect(ORG_CATEGORY_SEEDS.some((category) => category.slug === unit.categorySlug)).toBe(true);
     }
   });
@@ -52,7 +59,7 @@ describe("Taxonomía organizacional", () => {
       "FINANZAS",
       "",
       "Salud",
-      "x".repeat(80),
+      "x".repeat(MAX_UNIT_TAG_LENGTH + 10),
       "Atención   ciudadana",
     ]);
     expect(tags).toEqual(["Finanzas", "Salud", "Atención ciudadana"]);

@@ -42,6 +42,17 @@ function matchesCategoryFilter(
   return nameMatches || slugMatches;
 }
 
+/**
+ * Coincidencia tolerante a acentos, mayúsculas y subcadenas para etiquetas
+ * (incluyendo Direcciones municipales anidadas dentro de Despacho/Secretarías).
+ */
+function matchesTagList(tags: readonly string[], filter: string): boolean {
+  return tags.some((tag) => {
+    const key = normalizedSecretariaKey(tag);
+    return key.length > 0 && (key === filter || key.includes(filter) || filter.includes(key));
+  });
+}
+
 export interface AgentToolDefinition {
   name: string;
   description: string;
@@ -78,11 +89,12 @@ const TOOL_CATALOG: AgentToolDefinition[] = [
         unidad: {
           type: "string",
           description:
-            "Filtrar por unidad organizacional dentro de la taxonomía (nombre completo o parte), p. ej. 'Dirección de Comunicación' o 'Auditoría Interna'.",
+            "Filtrar por tarjeta/unidad padre (p. ej. 'Despacho Municipal' o 'Gestión Institucional') o por una Dirección hija contenida en sus etiquetas (p. ej. 'Dirección de Comunicación').",
         },
         etiqueta: {
           type: "string",
-          description: "Filtrar por etiqueta de la unidad, p. ej. 'Alcaldía', 'Gabinete', 'Finanzas' o 'Salud'",
+          description:
+            "Filtrar por etiqueta o Dirección dependiente de la tarjeta padre (coincidencia parcial permitida), p. ej. 'Dirección del Tesoro Municipal', 'Alumbrado Público', 'Alcaldía' o 'Salud'",
         },
       },
     },
@@ -90,7 +102,7 @@ const TOOL_CATALOG: AgentToolDefinition[] = [
   {
     name: "consultar_organizacion",
     description:
-      "Estructura organizacional completa: categorías de entidad (Despacho Municipal, Secretarías Municipales, Subalcaldías…), unidades de cada categoría, sus etiquetas y cantidad de servidores. Úsala para distinguir categorías y etiquetas antes de responder o filtrar el inventario, y para saber qué categorías existen (incluyendo Despacho Municipal).",
+      "Estructura organizacional completa: categorías de entidad (Despacho Municipal, Secretarías Municipales…), sus tarjetas/unidades padre y las etiquetas hijas de cada tarjeta (incluyendo todas las Direcciones del organigrama) junto a la cantidad de servidores. Úsala para saber a qué tarjeta padre pertenece una Dirección o etiqueta.",
     parameters: {
       type: "object",
       properties: {
@@ -100,11 +112,11 @@ const TOOL_CATALOG: AgentToolDefinition[] = [
         },
         unidad: {
           type: "string",
-          description: "Filtrar por unidad organizacional (nombre completo o parte, opcional)",
+          description: "Filtrar por tarjeta padre o Dirección hija (nombre completo o parte, opcional)",
         },
         etiqueta: {
           type: "string",
-          description: "Filtrar por etiqueta exacta de unidad (opcional)",
+          description: "Filtrar por etiqueta o Dirección dependiente (coincidencia parcial permitida, opcional)",
         },
       },
     },
@@ -368,11 +380,11 @@ export class AgentToolsService {
         const matchesUnit =
           unitKey.length > 0 &&
           (unitKey === unitFilter || unitKey.includes(unitFilter) || unitFilter.includes(unitKey));
-        if (!matchesUnit) return false;
+        const matchesChildTag = matchesTagList(server.etiquetas, unitFilter);
+        if (!matchesUnit && !matchesChildTag) return false;
       }
       if (tagFilter) {
-        const tags = server.etiquetas.map((tag) => normalizedSecretariaKey(tag));
-        if (!tags.includes(tagFilter)) return false;
+        if (!matchesTagList(server.etiquetas, tagFilter)) return false;
       }
       return true;
     });
@@ -484,11 +496,14 @@ export class AgentToolsService {
         unidades: bucket.unidades.filter((unit) => {
           if (unitFilter) {
             const unitKey = normalizedSecretariaKey(unit.unidad);
-            const matchesUnit = unitKey.includes(unitFilter) || unitFilter.includes(unitKey);
+            const matchesUnit =
+              unitKey.includes(unitFilter) ||
+              unitFilter.includes(unitKey) ||
+              matchesTagList(unit.etiquetas, unitFilter);
             if (!matchesUnit) return false;
           }
           if (!tagFilter) return true;
-          return unit.etiquetas.some((tag) => normalizedSecretariaKey(tag) === tagFilter);
+          return matchesTagList(unit.etiquetas, tagFilter);
         }),
       }))
       .filter((bucket) => bucket.unidades.length > 0 || (!categoryFilter && !unitFilter && !tagFilter));

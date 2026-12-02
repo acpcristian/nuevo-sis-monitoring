@@ -70,7 +70,7 @@ export class OrgTaxonomyService {
   public static async ensureSeed(): Promise<void> {
     const [existingCategories, existingUnits] = await Promise.all([
       prisma.orgCategory.findMany({ select: { slug: true } }),
-      prisma.orgUnit.findMany({ select: { name: true } }),
+      prisma.orgUnit.findMany({ select: { id: true, name: true, tags: true } }),
     ]);
 
     const knownSlugs = new Set(existingCategories.map((category) => category.slug));
@@ -91,8 +91,8 @@ export class OrgTaxonomyService {
     const categories = await prisma.orgCategory.findMany({ select: { id: true, slug: true } });
     const categoryBySlug = new Map(categories.map((category) => [category.slug, category.id]));
 
-    const knownNames = new Set(existingUnits.map((unit) => unit.name));
-    const missingUnits = ORG_UNIT_SEEDS.filter((unit) => !knownNames.has(unit.name));
+    const existingByName = new Map(existingUnits.map((unit) => [unit.name, unit]));
+    const missingUnits = ORG_UNIT_SEEDS.filter((unit) => !existingByName.has(unit.name));
     if (missingUnits.length) {
       await prisma.orgUnit.createMany({
         data: missingUnits.map((unit) => ({
@@ -103,6 +103,31 @@ export class OrgTaxonomyService {
         })),
         skipDuplicates: true,
       });
+    }
+
+    // Autocura aditiva para bases existentes: incorpora las Direcciones del
+    // organigrama como etiquetas si la unidad aún no tiene ninguna Dirección
+    // registrada, preservando etiquetas personalizadas y sin re-imponer si
+    // luego un operador decide quitar alguna.
+    const unitsToSync = ORG_UNIT_SEEDS.flatMap((seed) => {
+      const existing = existingByName.get(seed.name);
+      if (!existing) return [];
+      const hasDirecciones = existing.tags.some((tag) => /^direc/i.test(tag.trim()));
+      if (hasDirecciones) return [];
+      const merged = normalizeOrgTags([...existing.tags, ...seed.tags]);
+      if (merged.length === existing.tags.length) return [];
+      return [{ id: existing.id, tags: merged }];
+    });
+
+    if (unitsToSync.length) {
+      await Promise.all(
+        unitsToSync.map((item) =>
+          prisma.orgUnit.update({
+            where: { id: item.id },
+            data: { tags: item.tags },
+          })
+        )
+      );
     }
   }
 

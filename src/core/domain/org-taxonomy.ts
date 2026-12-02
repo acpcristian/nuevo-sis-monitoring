@@ -73,67 +73,148 @@ export const ORG_UNIT_SEEDS: OrgUnitSeed[] = [
   {
     name: "DESPACHO MUNICIPAL",
     categorySlug: "despacho",
-    tags: ["Alcaldía", "Gabinete", "Despacho"],
+    tags: [
+      "Alcaldía",
+      "Gabinete",
+      "Despacho",
+      "Dirección General de Asesoría Legal",
+      "Dirección de Planificación",
+      "Dirección de Comunicación",
+      "Dirección de Relaciones Internacionales",
+    ],
     sortOrder: 5,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE GESTIÓN INSTITUCIONAL",
     categorySlug: "secretarias-municipales",
-    tags: ["Institucional", "Talento humano", "Planificación"],
+    tags: [
+      "Institucional",
+      "Talento humano",
+      "Planificación",
+      "Dirección de Atención Ciudadana",
+      "Dirección de Alumbrado Público",
+    ],
     sortOrder: 10,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE ADMINISTRACIÓN Y FINANZAS",
     categorySlug: "secretarias-municipales",
-    tags: ["Finanzas", "Compras", "Presupuesto"],
+    tags: [
+      "Finanzas",
+      "Compras",
+      "Presupuesto",
+      "Dirección del Tesoro Municipal",
+      "Dirección de Talento Humano",
+      "Dirección de Administración Tributaria Municipal",
+      "Dirección de Contrataciones",
+      "Dirección Administrativa",
+    ],
     sortOrder: 20,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE MOVILIDAD URBANA",
     categorySlug: "secretarias-municipales",
-    tags: ["Transporte", "Tránsito", "Vías"],
+    tags: [
+      "Transporte",
+      "Tránsito",
+      "Vías",
+      "Dirección de Regulación de la Movilidad Urbana",
+    ],
     sortOrder: 30,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE EDUCACIÓN Y CULTURA",
     categorySlug: "secretarias-municipales",
-    tags: ["Educación", "Cultura", "Juventud"],
+    tags: [
+      "Educación",
+      "Cultura",
+      "Juventud",
+      "Dirección de Cultura",
+      "Dirección de Atención Servicios de Educación",
+      "Dirección de Adm. y Mejora de la Infraestructura y Equipamiento Educativo",
+    ],
     sortOrder: 40,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE DESARROLLO HUMANO Y SOCIAL INTEGRAL",
     categorySlug: "secretarias-municipales",
-    tags: ["Social", "Atención ciudadana", "Género"],
+    tags: [
+      "Social",
+      "Atención ciudadana",
+      "Género",
+      "Dirección de Niñez, Género y Atención Social",
+      "Dirección de Desarrollo Integral",
+      "Dirección de Deportes",
+    ],
     sortOrder: 50,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE SEGURIDAD CIUDADANA",
     categorySlug: "secretarias-municipales",
-    tags: ["Seguridad", "Emergencias", "Prevención"],
+    tags: [
+      "Seguridad",
+      "Emergencias",
+      "Prevención",
+      "Dirección de Seguridad Pública, Programas de Seguridad Ciudadana y Soluciones Tecnológicas",
+      "Dirección de Ferias y Mercados",
+    ],
     sortOrder: 60,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE SALUD",
     categorySlug: "secretarias-municipales",
-    tags: ["Salud", "Atención ciudadana", "Epidemiología"],
+    tags: [
+      "Salud",
+      "Atención ciudadana",
+      "Epidemiología",
+      "Dirección de Gestión en Salud",
+      "Dirección de Establecimientos de Salud de Primer Nivel",
+      "Dirección de Gestión Servicios de Salud Nivel Desconcentrado",
+    ],
     sortOrder: 70,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE INFRAESTRUCTURA PÚBLICA",
     categorySlug: "secretarias-municipales",
-    tags: ["Infraestructura", "Obras", "Supervisión"],
+    tags: [
+      "Infraestructura",
+      "Obras",
+      "Supervisión",
+      "Dirección de Proyectos Municipales",
+      "Dirección de Fiscalización de Obras",
+      "Dirección de Supervisión de Obras",
+      "Dirección de Obras Municipales",
+      "Dirección de Administración Territorial y Catastro",
+    ],
     sortOrder: 80,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE AGUA, SANEAMIENTO, GESTIÓN AMBIENTAL Y RIESGOS",
     categorySlug: "secretarias-municipales",
-    tags: ["Servicios básicos", "Ambiente", "Riesgos"],
+    tags: [
+      "Servicios básicos",
+      "Ambiente",
+      "Riesgos",
+      "Dirección de Saneamiento Básico, Recursos Hídricos y Control Ambiental",
+      "Dirección de Gestión Integral de Residuos",
+      "Dirección de Gestión de Riesgos",
+      "Dirección de Forestación y Áreas Protegidas",
+    ],
     sortOrder: 90,
   },
   {
     name: "SECRETARÍA MUNICIPAL DE DESARROLLO ECONÓMICO",
     categorySlug: "secretarias-municipales",
-    tags: ["Economía", "Emprendimiento", "Mercados"],
+    tags: [
+      "Economía",
+      "Emprendimiento",
+      "Mercados",
+      "Dirección de Desarrollo Productivo de Pequeñas y Medianas Empresas",
+      "Dirección de Desarrollo Productivo Artesanal",
+      "Dirección de Agropecuaria y Seguridad Alimentaria",
+      "Dirección de Servicios Municipales e Iniciativas Económicas",
+      "Dirección Municipal de Transporte Público - Bus Municipal",
+    ],
     sortOrder: 100,
   },
 ];
@@ -146,8 +227,8 @@ export const UNTAGGED_SECRETARIA_ID = "_sin_secretaria";
 export const UNTAGGED_SECRETARIA_NAME = "Sin secretaría asignada";
 
 /** Etiquetas máximas por unidad y longitud de cada etiqueta (validación UI/API). */
-export const MAX_UNIT_TAGS = 12;
-export const MAX_UNIT_TAG_LENGTH = 40;
+export const MAX_UNIT_TAGS = 16;
+export const MAX_UNIT_TAG_LENGTH = 120;
 
 /**
  * Etiquetas históricas o libres que se agrupan bajo un nombre del catálogo
